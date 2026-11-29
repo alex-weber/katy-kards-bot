@@ -5,8 +5,8 @@ const {incrementScreenshotCounters} = require('./screenshotStats')
 const {getDeckFiles} = require('./fileManager')
 
 //how many decks are drawn at the same time; each one holds a few canvases and
-//the decoded card art in memory
-const renderConcurrency = parseInt(process.env.DECK_RENDER_CONCURRENCY) || 4
+//the decoded card art in memory, so the default stays low for a 512 MB dyno
+const renderConcurrency = parseInt(process.env.DECK_RENDER_CONCURRENCY) || 2
 
 /**
  * Build the deck image dispatcher. Every side-effecting collaborator is
