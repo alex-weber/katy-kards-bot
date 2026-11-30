@@ -579,9 +579,6 @@ async function drawDeckCard(ctx, deck, x, y) {
         ctx.fillStyle = 'rgb(219,161,34)'
         ctx.fillText(user, 63, 41)
         ctx.fillRect(63, baseline + 1.5, ctx.measureText(user).width, 1)
-    } else {
-        ctx.fillStyle = 'rgb(196,196,196)'
-        ctx.fillText(translate(deck.language, 'deck_wip'), 63, 41)
     }
 
     //content band: ally icon, nations with their counts, the card counter
