@@ -245,7 +245,7 @@ function labelsKey(labels)
 {
     if (!labels || (!labels.name && !labels.sharedBy && !labels.adult)) return ''
 
-    return crypto.createHash('sha1')
+    return crypto.createHash('sha256')
         .update(JSON.stringify([labels.name || '', labels.sharedBy || '', Boolean(labels.adult)]))
         .digest('hex')
         .slice(0, 10)
