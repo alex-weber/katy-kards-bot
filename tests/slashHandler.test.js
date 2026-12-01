@@ -92,6 +92,19 @@ describe('/search', () => {
         expect(interaction.editReply).toHaveBeenCalledWith('no cards found')
         expect(interaction.deleteReply).not.toHaveBeenCalled()
     })
+
+    test('a pasted deck export searches the code only and names the deck from its first line', async () => {
+        const code = '%%25|060c0F1a1DbqsRwbyP;08171L1td7dddfdiotsCsDwc;07gg;'
+        const query = 'Requested by JustBore (stuart PL suppremacy): BRIT/US AIR ' +
+            'Major power: britain Ally: usa HQ: ALEXANDRIA britain 3x (1K) CLOSE AIR SUPPORT ' + code
+        const interaction = makeInteraction({commandName: 'search', options: {query}})
+
+        await handleSlashCommand(interaction, client, redis)
+
+        const [message] = discordHandler.mock.calls[0]
+        expect(message.content).toBe('!' + code)
+        expect(message.deckName).toBe('BRIT/US AIR')
+    })
 })
 
 describe('/deck', () => {

@@ -198,6 +198,18 @@ describe('formatCommandLog', () => {
         expect(line.endsWith('db 24ms shot 2114ms usr 3.0ms perm 12ms')).toBe(true)
     })
 
+    test('prints the deck name after the query, or only marks it filtered', () => {
+        const named = formatCommandLog('deck', actor,
+            {q: '%%45|abc;def', name: '苏联卡组 4', cache: 'MISS'})
+        expect(named).toContain('q="%%45|abc;def" · name="苏联卡组 4" · MISS')
+
+        const filtered = formatCommandLog('deck', actor,
+            {q: '%%45|abc;def', name: 'ignored', nameFiltered: true})
+        expect(filtered).toContain(' · name filtered')
+        expect(filtered).not.toContain('ignored')
+        expect(formatCommandLog('deck', actor, {q: 'x'})).not.toContain('name')
+    })
+
     test('orders the whole pipeline, miss and hit alike', () => {
         const line = formatCommandLog('search', actor, {
             timings: {send: 310, perm: 12, conv: 840, cache: 1, db: 26, usr: 3},
