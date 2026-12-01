@@ -93,5 +93,9 @@
   "nation_finland": "Finlandia",
   "nation_anzac": "Anzac",
   "nation_neutral": "Neutralne",
-  "deck_untitled": "Talia bez nazwy"
+  "deck_untitled": "Talia bez nazwy",
+  "deckModalNameLabel": "Nazwa talii (opcjonalnie)",
+  "deckModalNamePlaceholder": "Widoczna na obrazie talii, np. Moja talia rush",
+  "deck_shared_by": "Udostępnił(a): {{name}}",
+  "deck_name_filtered": "Nazwa talii lub twój pseudonim nie trafiły na obraz: zawierają słowa niedozwolone na tym serwerze."
 }

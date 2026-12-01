@@ -1372,6 +1372,9 @@ async function renderServers(req, res, servers) {
     //next load without waiting for the cached guild list to be rebuilt
     const savedSettings = await getGuildSettings()
     const canEdit = isGod(req.session.user)
+    //the "Adult Server" flag is a manager-level setting (the route is already
+    //behind requireManager); the attachment limits stay GOD-only
+    const canEditAdult = isManager(req.session.user || {})
 
     const rows = servers.map(server => {
         const guildId = server[5]
@@ -1385,6 +1388,7 @@ async function renderServers(req, res, servers) {
             id: guildId,
             channelAttachmentLimit: settings.channelAttachmentLimit,
             botChannelAttachmentLimit: settings.botChannelAttachmentLimit,
+            adultServer: Boolean(settings.adultServer),
         }
     })
 
@@ -1392,6 +1396,7 @@ async function renderServers(req, res, servers) {
         title: 'Discord servers',
         servers: rows,
         canEdit,
+        canEditAdult,
         defaults: DEFAULT_GUILD_SETTINGS,
         maxAttachments: MAX_ATTACHMENTS,
         user: req.session.user
@@ -1399,38 +1404,53 @@ async function renderServers(req, res, servers) {
 }
 
 /**
- * Persist the per-guild attachment limits from the servers page. GOD-only; the
- * form posts a `channelAttachmentLimit_<guildId>` and
- * `botChannelAttachmentLimit_<guildId>` pair for every guild row. Values are
- * sanitized (and defaulted) by saveGuildSettings.
+ * Persist the per-guild settings from the servers page. Managers (VIP + GOD)
+ * may toggle the "Adult Server" flag; only GOD may change the attachment
+ * limits, so a VIP's post keeps every saved limit as it was. The form posts a
+ * `channelAttachmentLimit_<guildId>` / `botChannelAttachmentLimit_<guildId>`
+ * pair (GOD only) and an `adultServer_<guildId>` checkbox for every guild row.
+ * An unchecked checkbox is not posted at all, so the flag is set for every
+ * guild in the bot's list, from whether its box came in. Values are sanitized
+ * (and defaulted) by saveGuildSettings.
  *
  * @param req
  * @param res
+ * @param servers the bot's guild list, [icon, name, members, created, joined, id]
  * @returns {Promise<void>}
  */
 async function handleGuildSettingsUpdate(req, res, servers = []) {
-    if (!req.session.user || !isGod(req.session.user)) {
+    if (!req.session.user || !isManager(req.session.user)) {
         return res.status(403).send('Not permitted')
     }
-
-    const settingsByGuild = {}
-    for (const [field, value] of Object.entries(req.body)) {
-        const channelMatch = field.match(/^channelAttachmentLimit_(.+)$/)
-        if (channelMatch) {
-            const guildId = channelMatch[1]
-            settingsByGuild[guildId] = settingsByGuild[guildId] || {}
-            settingsByGuild[guildId].channelAttachmentLimit = value
-            continue
-        }
-        const botMatch = field.match(/^botChannelAttachmentLimit_(.+)$/)
-        if (botMatch) {
-            const guildId = botMatch[1]
-            settingsByGuild[guildId] = settingsByGuild[guildId] || {}
-            settingsByGuild[guildId].botChannelAttachmentLimit = value
-        }
-    }
+    const canEditLimits = isGod(req.session.user)
 
     const before = await getGuildSettings()
+    //start from what is saved, so a guild the form does not carry (or a field
+    //this user may not change) keeps its value
+    const settingsByGuild = {}
+    for (const [guildId, settings] of Object.entries(before)) {
+        settingsByGuild[guildId] = {...settings}
+    }
+    const guildEntry = guildId => {
+        settingsByGuild[guildId] = settingsByGuild[guildId] || {}
+        return settingsByGuild[guildId]
+    }
+    if (canEditLimits) {
+        for (const [field, value] of Object.entries(req.body)) {
+            const channelMatch = field.match(/^channelAttachmentLimit_(.+)$/)
+            if (channelMatch) {
+                guildEntry(channelMatch[1]).channelAttachmentLimit = value
+                continue
+            }
+            const botMatch = field.match(/^botChannelAttachmentLimit_(.+)$/)
+            if (botMatch) guildEntry(botMatch[1]).botChannelAttachmentLimit = value
+        }
+    }
+    for (const server of servers) {
+        const guildId = String(server[5])
+        guildEntry(guildId).adultServer = req.body[`adultServer_${guildId}`] === 'on'
+    }
+
     const after = await saveGuildSettings(settingsByGuild)
     // Name the guild in the log rather than its bare id; servers holds the
     // bot's current guild list as [icon, name, members, created, joined, id].

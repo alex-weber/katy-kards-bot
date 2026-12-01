@@ -38,6 +38,7 @@ describe('resolveGuildLimits', () => {
         expect(await resolveGuildLimits('123')).toEqual({
             channelAttachmentLimit: 3,
             botChannelAttachmentLimit: 7,
+            adultServer: false,
         })
     })
 
@@ -48,6 +49,7 @@ describe('resolveGuildLimits', () => {
         expect(await resolveGuildLimits(123)).toEqual({
             channelAttachmentLimit: 4,
             botChannelAttachmentLimit: 8,
+            adultServer: false,
         })
     })
 })
@@ -58,7 +60,7 @@ describe('getGuildSettings', () => {
             '1': {channelAttachmentLimit: '6', botChannelAttachmentLimit: '9'},
         }])
         expect(await getGuildSettings()).toEqual({
-            '1': {channelAttachmentLimit: 6, botChannelAttachmentLimit: 9},
+            '1': {channelAttachmentLimit: 6, botChannelAttachmentLimit: 9, adultServer: false},
         })
     })
 
@@ -67,7 +69,7 @@ describe('getGuildSettings', () => {
             '1': {channelAttachmentLimit: '25', botChannelAttachmentLimit: '11'},
         }])
         expect(await getGuildSettings()).toEqual({
-            '1': {channelAttachmentLimit: 10, botChannelAttachmentLimit: 10},
+            '1': {channelAttachmentLimit: 10, botChannelAttachmentLimit: 10, adultServer: false},
         })
     })
 
@@ -90,6 +92,7 @@ describe('saveGuildSettings', () => {
             '9': {
                 channelAttachmentLimit: 8,
                 botChannelAttachmentLimit: DEFAULT_GUILD_SETTINGS.botChannelAttachmentLimit,
+                adultServer: false,
             },
         })
         expect(redis.json.set).toHaveBeenCalledWith('web:test:guild-settings', '$', result)

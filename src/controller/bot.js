@@ -186,8 +186,6 @@ function getDeckCode(command)
     if (!match)
         return command
 
-    console.log(match[0])
-
     return match[0]
 }
 

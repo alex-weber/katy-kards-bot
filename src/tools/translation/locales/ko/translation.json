@@ -93,5 +93,9 @@
   "nation_finland": "핀란드",
   "nation_anzac": "ANZAC",
   "nation_neutral": "중립",
-  "deck_untitled": "제목 없는 덱"
+  "deck_untitled": "제목 없는 덱",
+  "deckModalNameLabel": "덱 이름 (선택)",
+  "deckModalNamePlaceholder": "덱 이미지에 표시됩니다. 예: 나의 러시 덱",
+  "deck_shared_by": "공유: {{name}}",
+  "deck_name_filtered": "덱 이름 또는 닉네임이 이미지에서 제외되었습니다. 이 서버에서 허용되지 않는 단어가 포함되어 있습니다."
 }

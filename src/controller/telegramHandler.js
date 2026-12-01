@@ -13,6 +13,7 @@ const maxFileSize = 5*1024*1024 //5MB
 const defaultPrefix = process.env.DEFAULT_PREFIX || '!'
 const {getDeckFiles, deleteDeckFiles} = require("../tools/fileManager")
 const {renderDeck} = require("../tools/deckRenderer")
+const {splitDeckInput, deckLabels, labelsKey} = require("../tools/deckName")
 const cacheKeyPrefix = process.env.NODE_ENV === 'production' ? '' : 'dev:'
 const {downloadImageAsFile, convertImageToWEBP} = require("../tools/imageUpload")
 const {analyseDeck} = require("../tools/deck")
@@ -220,10 +221,23 @@ async function handleDeck(ctx)
     if (!bot.isDeckLink(ctx.command) && !bot.isDeckCode(ctx.command))
         return false
 
-    //command is lowercased, but we need the original deck code
-    const command = bot.getDeckCode(tgCtx.update.message.text)
-    //check if the deck is already in the cache
-    const deckKey = cacheKeyPrefix + 'deck:' + language + ':' + command
+    //command is lowercased, but we need the original deck code; a name written
+    //next to it goes on the image, with the sender's Telegram name
+    const from = tgCtx.update.message.from || {}
+    const split = splitDeckInput(tgCtx.update.message.text)
+    const command = split.code
+    const labels = deckLabels({
+        name: split.name,
+        sharedBy: [from.first_name, from.last_name].filter(Boolean).join(' ') ||
+            (from.username ? '@' + from.username : ''),
+        //Telegram has no server settings: always the full filter
+        adult: false,
+    })
+    if (labels.filtered) await tgCtx.reply(translate(language, 'deck_name_filtered'))
+    //check if the deck is already in the cache; the labels are part of the image
+    const labelsPart = labelsKey(labels)
+    const deckKey = cacheKeyPrefix + 'deck:' + language + ':' + command +
+        (labelsPart ? ':' + labelsPart : '')
     const deckCacheStarted = Date.now()
     if (await redis.exists(deckKey)) {
         const response = await redis.json.get(deckKey, '$')
@@ -262,7 +276,7 @@ async function handleDeck(ctx)
     let filename
     try {
         const shotStarted = Date.now()
-        filename = await renderDeck(command, language)
+        filename = await renderDeck(command, language, labels)
         const shotMs = Date.now() - shotStarted
 
         if (filename) {

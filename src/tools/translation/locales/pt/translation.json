@@ -93,5 +93,9 @@
   "nation_finland": "Finlândia",
   "nation_anzac": "Anzac",
   "nation_neutral": "Neutro",
-  "deck_untitled": "Baralho sem título"
+  "deck_untitled": "Baralho sem título",
+  "deckModalNameLabel": "Nome do baralho (opcional)",
+  "deckModalNamePlaceholder": "Aparece na imagem do baralho, ex. Meu baralho rush",
+  "deck_shared_by": "Compartilhado por {{name}}",
+  "deck_name_filtered": "O nome do baralho ou seu apelido ficou fora da imagem: contém palavras não permitidas neste servidor."
 }

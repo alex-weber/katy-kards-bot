@@ -15,7 +15,8 @@ const {buildProfileView, profileIdentity} = require('./commands/profileView')
 const {buildContactModal} = require('../tools/contactModal')
 const {requiresTermsAcceptance, buildTermsView} = require('./commands/termsCommands')
 const {attributeChannel} = require('../tools/attributedChannel')
-const {attributionName} = require('../tools/attributionName')
+const {attributionName, rawAttributionName} = require('../tools/attributionName')
+const {splitDeckInput} = require('../tools/deckName')
 const {loadUser, isUserBlocked} = require('./messageContext')
 const {
     buildFindView,
@@ -50,9 +51,10 @@ const simpleLookup = Object.fromEntries(
  *   a handler uses `replyPrivately`, so the caller knows not to delete it
  * @param query the command text without the prefix, shown in the attribution
  *   line so moderators can see not just who ran a command but what they typed
+ * @param extra extra fields for the message (e.g. `deckName` from the /deck popup)
  * @returns {object}
  */
-function buildInteractionMessage(interaction, content, language, state, query)
+function buildInteractionMessage(interaction, content, language, state, query, extra = {})
 {
     //resolved here, where the GuildMember is in hand: the attribution line and
     //the cache-forward notice both name the requester, and further down the
@@ -63,6 +65,8 @@ function buildInteractionMessage(interaction, content, language, state, query)
         content,
         author: interaction.user,
         authorName,
+        //unescaped, for the "shared by" line on deck images
+        authorRawName: rawAttributionName(interaction.user, interaction.member),
         channel: attributeChannel(interaction.channel, authorName, language, query),
         channelId: interaction.channelId,
         guildId: interaction.guildId,
@@ -80,6 +84,7 @@ function buildInteractionMessage(interaction, content, language, state, query)
             state.repliedPrivately = true
             await interaction.editReply(payload)
         },
+        ...extra,
     }
 }
 
@@ -95,9 +100,10 @@ function buildInteractionMessage(interaction, content, language, state, query)
  * @param redis
  * @param prefix
  * @param query the command text without the prefix (e.g. a search query)
+ * @param extra extra fields for the message-like object
  * @returns {Promise<void>}
  */
-async function routeThroughHandler(interaction, client, redis, prefix, query)
+async function routeThroughHandler(interaction, client, redis, prefix, query, extra = {})
 {
     await interaction.deferReply({flags: MessageFlags.Ephemeral})
     //cache-aware: discordHandler's own pipeline loads this same user again
@@ -107,7 +113,7 @@ async function routeThroughHandler(interaction, client, redis, prefix, query)
     const user = await loadUser({author: interaction.user}, redis)
     const state = {repliedPrivately: false}
     const message = buildInteractionMessage(
-        interaction, prefix + query, user.language, state, query)
+        interaction, prefix + query, user.language, state, query, extra)
     await discordHandler(message, client, redis)
     if (!state.repliedPrivately) await interaction.deleteReply().catch(() => {})
 }
@@ -118,8 +124,11 @@ const MODAL_FIELDS = {
     slash_deck_modal: 'code',
 }
 
+//longest deck name drawn on the image (deckName.js caps it again)
+const DECK_NAME_MAX = 32
+
 /**
- * Build a single-field text modal.
+ * Build a text modal: one required field, plus optional extra fields.
  *
  * @param customId
  * @param title
@@ -127,9 +136,10 @@ const MODAL_FIELDS = {
  * @param label
  * @param style TextInputStyle
  * @param placeholder
+ * @param extraInputs further TextInputBuilders, one row each
  * @returns {ModalBuilder}
  */
-function buildTextModal(customId, title, inputId, label, style, placeholder)
+function buildTextModal(customId, title, inputId, label, style, placeholder, extraInputs = [])
 {
     const input = new TextInputBuilder()
         .setCustomId(inputId)
@@ -141,7 +151,8 @@ function buildTextModal(customId, title, inputId, label, style, placeholder)
     return new ModalBuilder()
         .setCustomId(customId)
         .setTitle(title)
-        .addComponents(new ActionRowBuilder().addComponents(input))
+        .addComponents(
+            [input, ...extraInputs].map(field => new ActionRowBuilder().addComponents(field)))
 }
 
 /**
@@ -160,9 +171,16 @@ async function showDeckModal(interaction, redis)
     if (!user) return
 
     const t = key => translate(user.language, key)
+    const nameInput = new TextInputBuilder()
+        .setCustomId('name')
+        .setLabel(t('deckModalNameLabel'))
+        .setStyle(TextInputStyle.Short)
+        .setRequired(false)
+        .setMaxLength(DECK_NAME_MAX)
+        .setPlaceholder(t('deckModalNamePlaceholder'))
     await interaction.showModal(buildTextModal(
         'slash_deck_modal', t('deckModalTitle'), 'code', t('deckModalInputLabel'),
-        TextInputStyle.Paragraph, t('deckModalInputPlaceholder')))
+        TextInputStyle.Paragraph, t('deckModalInputPlaceholder'), [nameInput]))
 }
 
 /**
@@ -182,7 +200,20 @@ async function handleSlashModal(interaction, client, redis)
     try {
         const prefix = bot.getPrefix(interaction)
         const value = interaction.fields.getTextInputValue(field)
-        await routeThroughHandler(interaction, client, redis, prefix, value)
+        if (interaction.customId !== 'slash_deck_modal') {
+            await routeThroughHandler(interaction, client, redis, prefix, value)
+            return true
+        }
+        //the name stays out of the command text: that text is echoed in the
+        //public "requested by" line, before any filter has looked at it
+        const {code, name} = splitDeckInput(value)
+        let deckName = name
+        try {
+            deckName = interaction.fields.getTextInputValue('name') || name
+        } catch {
+            //an older popup without the name field
+        }
+        await routeThroughHandler(interaction, client, redis, prefix, code, {deckName})
     } catch (error) {
         console.error('slash modal error:', interaction.customId, error)
         await respondError(interaction, error)

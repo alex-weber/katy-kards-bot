@@ -13,6 +13,7 @@ const {readDeckCounts} = require("./deckCode")
  * @param language
  * @param timings optional sink for the render latency, folded into the
  *        caller's single command summary line
+ * @param labels the filtered deck name / "shared by" nickname from deckLabels()
  * @returns {Promise<*>}
  */
 async function createDeckImages(
@@ -20,11 +21,15 @@ async function createDeckImages(
     message,
     command,
     language,
-    timings=null)
+    timings=null,
+    labels=null)
 {
     //the raw code, before parseCommand lowercases it: import ids are case
-    //sensitive
-    const deckCode = command.replace(prefix, '')
+    //sensitive. Only a leading prefix is stripped: a "?" prefix must not eat
+    //the "?" of a builder link's query string.
+    const deckCode = prefix && command.startsWith(prefix)
+        ? command.slice(prefix.length)
+        : command
     command = bot.parseCommand(prefix, command)
     let input
     let deckInfo = ''
@@ -55,7 +60,7 @@ async function createDeckImages(
         : message.channel.send.bind(message.channel)
     let sentMessage = await sendNotice(translate(language, 'screenshot'))
     const shotStarted = Date.now()
-    const filename = await renderDeck(input, language)
+    const filename = await renderDeck(input, language, labels)
     if (timings) timings.shot = Date.now() - shotStarted
     sentMessage.delete()
     if (!filename) {
