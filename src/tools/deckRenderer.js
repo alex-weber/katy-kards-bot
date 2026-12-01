@@ -3,6 +3,7 @@ const RequestQueue = require('./queue')
 const {redis} = require('../controller/redis')
 const {incrementScreenshotCounters} = require('./screenshotStats')
 const {getDeckFiles} = require('./fileManager')
+const {labelsKey} = require('./deckName')
 
 //how many decks are drawn at the same time; each one holds a few canvases and
 //the decoded card art in memory, so the default stays low for a 512 MB dyno
@@ -14,12 +15,12 @@ const renderConcurrency = parseInt(process.env.DECK_RENDER_CONCURRENCY) || 2
  * canvas, Redis, or the filesystem.
  *
  * @param concurrency       decks drawn at once
- * @param render            (input, language, filename) => Promise<boolean>
+ * @param render            (input, language, filename, labels) => Promise<boolean>
  * @param copyFiles         (filename) => string|false, clones a render's files
  * @param incrementCounters (redis) => Promise, bumps the deck image counters
  * @param redis             redis client handed to incrementCounters
  * @param newFilename       () => string, a fresh base name for a render
- * @returns {{renderDeck: function(string, string): Promise<string|false>}}
+ * @returns {{renderDeck: function(string, string, object=): Promise<string|false>}}
  */
 function createDeckRenderer({
     concurrency = 4,
@@ -42,17 +43,20 @@ function createDeckRenderer({
      *
      * @param input deck code or kards.com deck link
      * @param language
+     * @param labels deck name / "shared by" for the image (deckLabels());
+     *        a different name is a different image, so it is part of the key
      * @returns {Promise<string|false>} the base name for getDeckFiles()
      */
-    function renderDeck(input, language) {
-        const key = `${input}|${language}`
+    function renderDeck(input, language, labels = null) {
+        const labelsPart = labelsKey(labels)
+        const key = `${input}|${language}` + (labelsPart ? `|${labelsPart}` : '')
         const running = inFlight.get(key)
         if (running) {
             console.log('reusing in-flight deck render for', input)
             return running.then(filename => filename ? copyFiles(filename) : false)
         }
 
-        const job = enqueueRender(input, language)
+        const job = enqueueRender(input, language, labels)
         inFlight.set(key, job)
         //stop coalescing onto this job once it settles (success or failure)
         job.finally(() => inFlight.delete(key))
@@ -63,14 +67,15 @@ function createDeckRenderer({
     /**
      * @param input
      * @param language
+     * @param labels
      * @returns {Promise<string|false>}
      */
-    function enqueueRender(input, language) {
+    function enqueueRender(input, language, labels) {
         return new Promise(resolve => {
             queue.enqueue(async () => {
                 const filename = newFilename()
                 try {
-                    const rendered = await render(input, language, filename)
+                    const rendered = await render(input, language, filename, labels)
                     if (!rendered) return resolve(false)
                     //counter bookkeeping must never sink a good render, so
                     //failures are logged and swallowed

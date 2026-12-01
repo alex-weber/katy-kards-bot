@@ -13,6 +13,7 @@ const {getCardsDB} = require('../database/db')
 const {APILanguages} = require('./language')
 const {readDeckCounts} = require('./deckCode')
 const {translate} = require('./translation/translator')
+const {safeLabel} = require('./deckName')
 
 const host = 'https://www.kards.com'
 const assets = path.join(__dirname, '..', 'assets', 'deck')
@@ -118,12 +119,14 @@ const DECK_QUERY = `query deck($slug: String!, $language: String!) {
  * @param input a deck code (URL-encoded or not) or a kards.com deck link
  * @param language the bot language, e.g. 'de'
  * @param filename the base name getDeckFiles() turns into the two paths
+ * @param labels deck name / "shared by" nickname, already filtered (deckLabels())
  * @returns {Promise<boolean>} false when the deck could not be read
  */
-async function renderDeckImages(input, language, filename) {
+async function renderDeckImages(input, language, filename, labels = {}) {
     const deck = await loadDeck(input, language)
     if (!deck || !deck.cards.length) return false
     deck.language = language
+    applyLabels(deck, labels || {})
 
     const [first, second] = getDeckFiles(filename)
     const [overview, list] = await Promise.all([drawOverview(deck), drawList(deck)])
@@ -133,6 +136,22 @@ async function renderDeckImages(input, language, filename) {
     ])
 
     return true
+}
+
+/**
+ * Put the user's labels on the deck. The name and author from kards.com are
+ * user text too, so they go through the same filter; the user's own name for
+ * the deck wins over the site's.
+ *
+ * @param deck
+ * @param labels
+ */
+function applyLabels(deck, labels) {
+    const adult = Boolean(labels.adult)
+    deck.name = safeLabel(deck.name, {adult, maxLength: 64}).text || null
+    deck.user = safeLabel(deck.user, {adult, maxLength: 64}).text || null
+    if (labels.name) deck.name = labels.name
+    deck.sharedBy = labels.sharedBy || null
 }
 
 // ---------------------------------------------------------------- deck data
@@ -580,6 +599,12 @@ async function drawDeckCard(ctx, deck, x, y) {
         ctx.fillText(user, 63, 41)
         ctx.fillRect(63, baseline + 1.5, ctx.measureText(user).width, 1)
     }
+    if (deck.sharedBy) {
+        //who posted it, so the channel can tell whose deck this is
+        ctx.fillStyle = 'rgb(190,187,170)'
+        const shared = translate(deck.language, 'deck_shared_by', {name: deck.sharedBy})
+        ctx.fillText(ellipsize(ctx, shared, CARD_WIDTH - 63 - 15), 63, deck.user ? 60 : 41)
+    }
 
     //content band: ally icon, nations with their counts, the card counter
     ctx.fillStyle = 'rgba(48,48,48,.75)'
@@ -927,4 +952,4 @@ function drawCovered(ctx, image, x, y, width, height) {
         x, y, width, height)
 }
 
-module.exports = {renderDeckImages, nationCodes}
+module.exports = {renderDeckImages, nationCodes, applyLabels}

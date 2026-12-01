@@ -205,6 +205,8 @@ async function discordHandler(message, client, redis)
         cmdCacheKey: button.cmdCacheKey,
         limit: guildLimits.channelAttachmentLimit,
         paginationLimit: guildLimits.botChannelAttachmentLimit,
+        //relaxes the deck-name filter to slurs only (managers set it on the web UI)
+        adultServer: guildLimits.adultServer,
         //per-step latencies, folded into the single command summary line by
         //the search handler; getCards() fills in api/db, this handler perm/usr
         timings: {perm: permMs},

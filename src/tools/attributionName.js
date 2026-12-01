@@ -22,9 +22,19 @@ const {escapeMarkdown} = require('discord.js')
  * @returns {string} ready to interpolate into message text
  */
 function attributionName(user, member) {
-    const name = member?.displayName || member?.nick || user?.displayName || user?.username
-
-    return escapeMarkdown(name || 'unknown')
+    return escapeMarkdown(rawAttributionName(user, member) || 'unknown')
 }
 
-module.exports = {attributionName}
+/**
+ * The same name, unescaped, for places that are not markdown (the "shared by"
+ * line drawn on a deck image). Empty when nothing is known.
+ *
+ * @param user discord.js User
+ * @param member GuildMember, raw API member, or null in a DM
+ * @returns {string}
+ */
+function rawAttributionName(user, member) {
+    return member?.displayName || member?.nick || user?.displayName || user?.username || ''
+}
+
+module.exports = {attributionName, rawAttributionName}

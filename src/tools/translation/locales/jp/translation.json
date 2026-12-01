@@ -93,5 +93,9 @@
   "nation_finland": "フィンランド",
   "nation_anzac": "ANZAC",
   "nation_neutral": "中立",
-  "deck_untitled": "無題のデッキ"
+  "deck_untitled": "無題のデッキ",
+  "deckModalNameLabel": "デッキ名（任意）",
+  "deckModalNamePlaceholder": "デッキ画像に表示されます。例: 速攻デッキ",
+  "deck_shared_by": "共有者: {{name}}",
+  "deck_name_filtered": "デッキ名またはニックネームは画像に表示されませんでした。このサーバーで使用できない言葉が含まれています。"
 }

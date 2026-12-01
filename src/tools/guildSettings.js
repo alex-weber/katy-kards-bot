@@ -17,6 +17,15 @@ const MAX_ATTACHMENTS = 10
 const DEFAULT_GUILD_SETTINGS = {
     channelAttachmentLimit: Math.min(parseInt(process.env.LIMIT, 10) || 5, MAX_ATTACHMENTS),
     botChannelAttachmentLimit: MAX_ATTACHMENTS,
+    // An "Adult Server" only filters slurs/hate speech out of user-given deck
+    // names and nicknames; every other server (the default) also filters
+    // sexual terms and general profanity, since some servers are child friendly.
+    adultServer: false,
+}
+
+// A checkbox posts 'on'; a stored value is a real boolean. Anything else is off.
+function sanitizeFlag(value) {
+    return value === true || value === 'on' || value === 'true'
 }
 
 // redis.json.get with '$' returns a one-element array wrapping the value; older
@@ -42,6 +51,7 @@ function normalizeSettings(settings) {
         botChannelAttachmentLimit: sanitizeLimit(
             settings.botChannelAttachmentLimit,
             DEFAULT_GUILD_SETTINGS.botChannelAttachmentLimit),
+        adultServer: sanitizeFlag(settings.adultServer),
     }
 }
 

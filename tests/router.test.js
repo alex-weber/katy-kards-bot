@@ -603,20 +603,43 @@ describe('manager pages', () => {
         }, res)
 
         expect(redis.json.set).toHaveBeenCalledWith('web:test:guild-settings', '$', {
-            '123': { channelAttachmentLimit: 3, botChannelAttachmentLimit: 7 },
-            '456': { channelAttachmentLimit: 8, botChannelAttachmentLimit: 10 },
+            '123': { channelAttachmentLimit: 3, botChannelAttachmentLimit: 7, adultServer: false },
+            '456': { channelAttachmentLimit: 8, botChannelAttachmentLimit: 10, adultServer: false },
         })
         expect(res.redirect).toHaveBeenCalledWith('/servers')
     })
 
-    test('handleGuildSettingsUpdate rejects non-GOD users', async () => {
+    test('handleGuildSettingsUpdate rejects users who are not managers', async () => {
         const res = makeRes()
         await router.handleGuildSettingsUpdate({
-            session: { user: { id: '222', role: 'VIP' } },
+            session: { user: { id: '222', role: 'STANDARD' } },
             body: { channelAttachmentLimit_123: '3' },
         }, res)
         expect(res.status).toHaveBeenCalledWith(403)
         expect(redis.json.set).not.toHaveBeenCalled()
+    })
+
+    test('handleGuildSettingsUpdate lets a VIP set Adult Server but not the limits', async () => {
+        const res = makeRes()
+        res.redirect = jest.fn()
+        const servers = [
+            ['icon.webp', 'adults', '5', '01/01/2020', '02/02/2021', '123'],
+            ['icon.webp', 'kids', '5', '01/01/2020', '02/02/2021', '456'],
+        ]
+
+        await router.handleGuildSettingsUpdate({
+            session: { user: { id: '222', role: 'VIP' } },
+            body: {
+                adultServer_123: 'on',
+                channelAttachmentLimit_123: '3',
+            },
+        }, res, servers)
+
+        expect(redis.json.set).toHaveBeenCalledWith('web:test:guild-settings', '$', {
+            '123': { channelAttachmentLimit: 5, botChannelAttachmentLimit: 10, adultServer: true },
+            '456': { channelAttachmentLimit: 5, botChannelAttachmentLimit: 10, adultServer: false },
+        })
+        expect(res.redirect).toHaveBeenCalledWith('/servers')
     })
 })
 
@@ -683,7 +706,9 @@ describe('simple renders', () => {
             id: '123',
             channelAttachmentLimit: 5,
             botChannelAttachmentLimit: 10,
+            adultServer: false,
         }])
+        expect(locals.canEditAdult).toBe(false)
     })
 
     test('renderAuth renders the auth view', () => {

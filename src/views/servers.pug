@@ -8,7 +8,7 @@ block content
       p.page-subtitle #{servers.length} connected guilds
 
   form.content-panel.data-panel-page(method="post" action="/servers")
-    if canEdit && _csrf
+    if canEditAdult && _csrf
       input(type="hidden" name="_csrf" value=_csrf)
     .panel-header
       .panel-title-group
@@ -18,7 +18,7 @@ block content
             path(d="M9 9h6")
             path(d="M9 15h6")
         h3.panel-title Guild Directory
-      span.panel-kicker Attachment limits default to #{defaults.channelAttachmentLimit} / #{defaults.botChannelAttachmentLimit} (max #{maxAttachments})
+      span.panel-kicker Attachment limits default to #{defaults.channelAttachmentLimit} / #{defaults.botChannelAttachmentLimit} (max #{maxAttachments}) · Adult Server off by default
     table.data-table(data-sortable)
       thead
         tr
@@ -30,6 +30,7 @@ block content
           th(scope='col' data-sort-type='date') Bot Joined
           th(scope='col') Channel limit
           th(scope='col') Bot-channel limit
+          th(scope='col' title="Adult servers only filter slurs out of deck names and nicknames; all other servers also filter sexual terms and profanity") Adult Server
       tbody
         each server, index in servers
           tr
@@ -61,7 +62,17 @@ block content
             else
               td= server.channelAttachmentLimit
               td= server.botChannelAttachmentLimit
-    if canEdit
+            if canEditAdult
+              td
+                input.form-check-input(
+                  type="checkbox"
+                  name=`adultServer_${server.id}`
+                  checked=server.adultServer
+                  aria-label=`Adult Server: ${server.name}`
+                )
+            else
+              td= server.adultServer ? 'Yes' : 'No'
+    if canEditAdult
       .d-flex.justify-content-end.p-3
         button.btn.btn-primary(type="submit") Save
 

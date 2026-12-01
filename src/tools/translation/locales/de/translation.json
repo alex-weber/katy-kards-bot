@@ -101,5 +101,9 @@
   "nation_finland": "Finnland",
   "nation_anzac": "Anzac",
   "nation_neutral": "Neutral",
-  "deck_untitled": "Unbenanntes Deck"
+  "deck_untitled": "Unbenanntes Deck",
+  "deckModalNameLabel": "Deckname (optional)",
+  "deckModalNamePlaceholder": "Steht auf dem Deckbild, z. B. Mein Rush-Deck",
+  "deck_shared_by": "Geteilt von {{name}}",
+  "deck_name_filtered": "Der Deckname oder dein Spitzname wurde nicht ins Bild übernommen: Er enthält Wörter, die auf diesem Server nicht erlaubt sind."
 }

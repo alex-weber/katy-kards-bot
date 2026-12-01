@@ -13,6 +13,8 @@ const {isBotCommandChannel} = require("../../tools/search")
 const {checkRoleDeckScreenshotLimit} = require("../../tools/roles")
 const {sendPrivately} = require("../../tools/privateReply")
 const {setLog, addTiming, formatPage} = require("../../tools/commandLog")
+const {rawAttributionName} = require("../../tools/attributionName")
+const {splitDeckInput, deckLabels, labelsKey} = require("../../tools/deckName")
 
 //cache lifetime (seconds)
 const deckExp = process.env.REDIS_EXP_DECK || 60 * 60 * 24 * 30 // 30 days
@@ -29,11 +31,20 @@ async function handleDeck(ctx)
     if (!bot.isDeckLink(ctx.command) && !bot.isDeckCode(ctx.command))
         return false
 
-    //command is lowercased, but we need the original deck code
-    const command = bot.getDeckCode(message.content)
-    //check if in the cache
+    //command is lowercased, but we need the original deck code; a name the
+    //user wrote next to it goes on the image (the /deck popup has its own field)
+    const split = splitDeckInput(message.content, prefix)
+    const command = split.code
+    const labels = deckLabels({
+        name: message.deckName ?? split.name,
+        sharedBy: message.authorRawName ?? rawAttributionName(message.author, message.member),
+        adult: Boolean(ctx.adultServer),
+    })
+    if (labels.filtered) await sendPrivately(message, translate(language, 'deck_name_filtered'))
+    //check if in the cache; the labels are part of the image, so part of the key
+    const labelsPart = labelsKey(labels)
     const deckKey = cacheKeyPrefix + getChannelScope(message) +
-        'deck:' + language + ':' + command
+        'deck:' + language + ':' + command + (labelsPart ? ':' + labelsPart : '')
     //the probe is measured once, before anything is sent, so a forward that
     //fails and falls through cannot be charged to the cache
     const cacheStarted = Date.now()
@@ -64,12 +75,13 @@ async function handleDeck(ctx)
 
     //not cached: queue the capture (the queue throttles concurrent renders)
     const sent = await createDeckImages(
-        prefix, message, command, language, ctx.timings)
+        prefix, message, command, language, ctx.timings, labels)
     if (sent) {
         await cacheSentMessage(redis, deckKey, sent, deckExp)
     }
     setLog(ctx, {q: command, cache: 'MISS',
-        result: sent ? 'sent' : 'render failed'})
+        result: sent ? 'sent' : 'render failed',
+        ...(labels.filtered ? {name: 'filtered'} : {})})
 
     return true
 }

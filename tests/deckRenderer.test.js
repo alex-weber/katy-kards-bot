@@ -45,7 +45,7 @@ describe('createDeckRenderer dedup + copy', () => {
         const renderer = makeRenderer({ render })
 
         await expect(renderer.renderDeck('code', 'en')).resolves.toBe('deck_1')
-        expect(render).toHaveBeenCalledWith('code', 'en', 'deck_1')
+        expect(render).toHaveBeenCalledWith('code', 'en', 'deck_1', null)
     })
 
     test('coalesces concurrent requests for the same deck into one render', async () => {

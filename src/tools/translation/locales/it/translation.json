@@ -93,5 +93,9 @@
   "nation_finland": "Finlandia",
   "nation_anzac": "Anzac",
   "nation_neutral": "Neutrale",
-  "deck_untitled": "Mazzo senza titolo"
+  "deck_untitled": "Mazzo senza titolo",
+  "deckModalNameLabel": "Nome del mazzo (facoltativo)",
+  "deckModalNamePlaceholder": "Appare sull'immagine del mazzo, es. Il mio mazzo rush",
+  "deck_shared_by": "Condiviso da {{name}}",
+  "deck_name_filtered": "Il nome del mazzo o il tuo nickname non è stato inserito nell'immagine: contiene parole non consentite su questo server."
 }

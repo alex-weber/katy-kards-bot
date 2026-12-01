@@ -93,5 +93,9 @@
   "nation_finland": "Finlande",
   "nation_anzac": "Anzac",
   "nation_neutral": "Neutre",
-  "deck_untitled": "Deck sans titre"
+  "deck_untitled": "Deck sans titre",
+  "deckModalNameLabel": "Nom du deck (facultatif)",
+  "deckModalNamePlaceholder": "Affiché sur l'image du deck, p. ex. Mon deck rush",
+  "deck_shared_by": "Partagé par {{name}}",
+  "deck_name_filtered": "Le nom du deck ou ton pseudo n'a pas été repris sur l'image : il contient des mots interdits sur ce serveur."
 }

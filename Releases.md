@@ -1,3 +1,16 @@
+## 5.14.0
+
+### Features
+
+- Deck names: write a name next to the deck code or link (`!%%42|… My Rush Deck`, or the name before the code) and it becomes the title of the first deck image, instead of the nations' codes (which are still shown below). The `/deck` modal has a new optional **Deck name** field. Links, mentions, emoji codes and stacked accents ("zalgo") are stripped, and the name is cut to 32 characters.
+- The first deck image now shows who shared the deck ("Shared by …"): the server display name on Discord, the first and last name (or @username) on Telegram. It goes through the same cleaning and filter as the deck name.
+- Word filter for deck names and nicknames, so child-friendly servers stay clean. Slurs and hate codes are blocked everywhere. Profanity and sexual words in twelve languages are blocked too, unless the server is marked as an **Adult Server**. Spaced-out letters, stretched letters and leetspeak (`sh1t`, `f u c k`, `fuuuck`) are caught, while common game words (*Assault*, *Cockpit*, *Hellcat*, *Spitfire*, *Essex*, …) pass. A blocked name or nickname is left off the image, and the user gets a private note explaining why.
+- New per-server **Adult Server** setting in the web UI, off by default. Server managers (VIP and GOD) can switch it; attachment limits stay GOD-only. Telegram and DMs always use the full filter.
+
+### Maintenance
+
+- Cached deck images and in-flight renders are now keyed by the deck name, nickname and adult flag too, so a deck shared under one name is never replayed with another.
+
 ## 5.13.0
 
 ### Features

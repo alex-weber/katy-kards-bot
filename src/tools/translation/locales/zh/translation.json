@@ -93,5 +93,9 @@
   "nation_finland": "芬兰",
   "nation_anzac": "澳新军团",
   "nation_neutral": "中立",
-  "deck_untitled": "未命名卡组"
+  "deck_untitled": "未命名卡组",
+  "deckModalNameLabel": "卡组名称（可选）",
+  "deckModalNamePlaceholder": "显示在卡组图片上，例如：我的快攻卡组",
+  "deck_shared_by": "分享者：{{name}}",
+  "deck_name_filtered": "卡组名称或你的昵称未显示在图片上：其中包含此服务器不允许的词语。"
 }
