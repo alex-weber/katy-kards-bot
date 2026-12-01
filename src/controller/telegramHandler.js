@@ -13,7 +13,7 @@ const maxFileSize = 5*1024*1024 //5MB
 const defaultPrefix = process.env.DEFAULT_PREFIX || '!'
 const {getDeckFiles, deleteDeckFiles} = require("../tools/fileManager")
 const {renderDeck} = require("../tools/deckRenderer")
-const {splitDeckInput, deckLabels, labelsKey} = require("../tools/deckName")
+const {splitDeckInput, deckLabels, deckNameLog, labelsKey} = require("../tools/deckName")
 const cacheKeyPrefix = process.env.NODE_ENV === 'production' ? '' : 'dev:'
 const {downloadImageAsFile, convertImageToWEBP} = require("../tools/imageUpload")
 const {analyseDeck} = require("../tools/deck")
@@ -233,6 +233,7 @@ async function handleDeck(ctx)
         //Telegram has no server settings: always the full filter
         adult: false,
     })
+    setLog(ctx, deckNameLog(split.name))
     if (labels.filtered) await tgCtx.reply(translate(language, 'deck_name_filtered'))
     //check if the deck is already in the cache; the labels are part of the image
     const labelsPart = labelsKey(labels)

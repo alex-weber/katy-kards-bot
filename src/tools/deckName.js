@@ -1,4 +1,6 @@
 const crypto = require('crypto')
+const fs = require('fs')
+const path = require('path')
 const {slurs, profanity} = require('./badWords')
 
 /**
@@ -210,7 +212,71 @@ function splitDeckInput(content, prefix = '')
     before = before.trim()
     while (prefix && before.startsWith(prefix)) before = before.slice(prefix.length).trim()
 
-    return {code, name: after.trim() || before}
+    return {code, name: guessDeckName(after.trim() || before)}
+}
+
+const escapeRegEx = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/**
+ * The bot's own "Requested by {{name}}: {{query}}" line in every language, as
+ * regexes that capture the query: a reply of the bot copied back must not
+ * name the deck after whoever asked for it the first time.
+ */
+const attributionLines = (() => {
+    const dir = path.join(__dirname, 'translation', 'locales')
+    const lines = []
+    let languages = []
+    try {
+        languages = fs.readdirSync(dir)
+    } catch {
+        return lines
+    }
+    for (const language of languages) {
+        try {
+            const template = JSON.parse(fs.readFileSync(
+                path.join(dir, language, 'translation.json'), 'utf8')).requestedByQuery
+            if (!template) continue
+            const [before, rest] = template.split('{{name}}')
+            const [between] = rest.split('{{query}}')
+            lines.push(new RegExp('^\\s*' + escapeRegEx(before) + '.+?' +
+                escapeRegEx(between.trim()) + '\\s*', 'u'))
+        } catch {
+            //a broken locale file must not break deck names
+        }
+    }
+
+    return lines
+})()
+
+//the in-game "copy deck" text: name line, nations, HQ, then "3x (1K) CARD" lines
+const exportMarker = /(?:^|\s)(?:major power|ally|hq)\s*:|\b\d+x\s*\(\d+k\)/i
+
+/**
+ * The deck name out of a pasted KARDS deck export (or the bot's echo of one):
+ * only its first line, without a leading "Requested by …:" and without the
+ * nation/card list that follows. Slash command options arrive on one line, so
+ * the list is also cut where its first "Major power:" starts. Any other text
+ * comes back unchanged.
+ *
+ * @param text
+ * @returns {string}
+ */
+function guessDeckName(text)
+{
+    if (!text) return ''
+    let name = text
+    for (const line of attributionLines) {
+        if (line.test(name)) {
+            name = name.replace(line, '')
+            break
+        }
+    }
+    if (name === text && !exportMarker.test(text)) return text
+    name = name.split(/\r?\n/)[0]
+    const listAt = name.search(exportMarker)
+    if (listAt !== -1) name = name.slice(0, listAt)
+
+    return name.trim()
 }
 
 /**
@@ -232,6 +298,24 @@ function deckLabels({name = '', sharedBy = '', adult = false} = {})
         adult: Boolean(adult),
         filtered: deckName.filtered || nick.filtered,
     }
+}
+
+/**
+ * The deck name for the command log, so the name guessing can be checked
+ * against real input: the raw name on one line and cleaned, with room past
+ * the 32 characters the image takes (an overlong guess is the thing to spot).
+ * A filtered name is only marked, never written out.
+ *
+ * @param raw the deck name as guessed or typed, before deckLabels
+ * @param adult whether the server is an Adult Server
+ * @returns {{name?: string, nameFiltered?: boolean}}
+ */
+function deckNameLog(raw, {adult = false} = {})
+{
+    const {text, filtered} = safeLabel(raw, {adult, maxLength: 64})
+    if (filtered) return {nameFiltered: true}
+
+    return text ? {name: text} : {}
 }
 
 /**
@@ -257,6 +341,8 @@ module.exports = {
     cleanText,
     safeLabel,
     splitDeckInput,
+    guessDeckName,
     deckLabels,
+    deckNameLog,
     labelsKey,
 }

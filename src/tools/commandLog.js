@@ -99,7 +99,7 @@ function formatPage(offset, limit)
  *
  * @param kind what the user asked for ('search', 'deck', 'alt', …)
  * @param actor {src, who, where, id}
- * @param meta {q, cache, page, result, timings}
+ * @param meta {q, name, nameFiltered, cache, page, result, timings}
  * @returns {string}
  */
 function formatCommandLog(kind, actor, meta = {})
@@ -111,6 +111,8 @@ function formatCommandLog(kind, actor, meta = {})
     ]
     if (actor.id != null) parts.push('id ' + actor.id)
     if (meta.q) parts.push(`q="${meta.q}"`)
+    if (meta.nameFiltered) parts.push('name filtered')
+    else if (meta.name) parts.push(`name="${meta.name}"`)
     if (meta.cache) parts.push(meta.cache)
     if (meta.page) parts.push(meta.page)
     if (meta.result) parts.push(meta.result)

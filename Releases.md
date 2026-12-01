@@ -1,3 +1,10 @@
+## 5.14.1
+
+### Bug Fixes
+
+- A KARDS deck export pasted into `/search` (or a copied "Requested by …" reply of the bot) no longer names the deck after the person who first asked for it, or after the nation and card list. The name now comes from the export's first line, and the public "requested by" line shows only the deck code instead of the whole paste. The name guessing lives in one function, `guessDeckName`, shared by messages and slash commands.
+- Deck command log lines now include the deck name (`name="…"`, up to 64 characters, or `name filtered` when the word filter blocked it), so the name guessing can be checked against real input. Before, only the deck code was logged.
+
 ## 5.14.0
 
 ### Features
