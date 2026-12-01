@@ -496,13 +496,13 @@ async function handleSlashCommand(interaction, client, redis)
                 const query = interaction.options.getString('query')
                 //a deck code or link: like the /deck popup, only the code is
                 //echoed in the public "requested by" line; a pasted deck list
-                //or name next to it goes, filtered, to the image instead
-                if (query && (bot.isDeckCode(query) || query.includes('https://www.kards.com/'))) {
-                    const {code, name} = splitDeckInput(query)
-                    if (bot.isDeckCode(code) || bot.isDeckLink(code)) {
-                        return await routeThroughHandler(interaction, client, redis,
-                            prefix, code, {deckName: name})
-                    }
+                //or name next to it goes, filtered, to the image instead.
+                //Text without a code comes back whole as the code, so only a
+                //real deck code or kards.com deck link (startsWith) gets here
+                const {code, name} = splitDeckInput(query)
+                if (bot.isDeckCode(code) || bot.isDeckLink(code)) {
+                    return await routeThroughHandler(interaction, client, redis,
+                        prefix, code, {deckName: name})
                 }
                 return await routeThroughHandler(interaction, client, redis, prefix, query)
             }
