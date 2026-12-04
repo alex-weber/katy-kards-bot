@@ -946,7 +946,10 @@ async function telegramHandler(tgCtx, redis)
         prefix: defaultPrefix,
         command: text.command,
         rawText: tgCtx.update.message.text,
-        language: getLanguageByInput(tgCtx.update.message.text),
+        //no cyrillic auto-switch for deck codes/links (deck names)
+        language: bot.isDeckCode(text.command) || bot.isDeckLink(text.command)
+            ? undefined
+            : getLanguageByInput(tgCtx.update.message.text),
         user: undefined,
         //set the attachment limit to 10 if it is a private chat
         limit: tgCtx.update.message.chat.type === 'private' ? 10 : globalLimit,

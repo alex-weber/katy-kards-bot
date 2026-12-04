@@ -134,7 +134,9 @@ async function resolveLanguage(ctx)
     //use the message language if it's the "next" button
     if (message.buttonId) language = message.language
     //set user language to russian if they type in cyrillic
-    if (getLanguageByInput(command) === 'ru' && language !== 'ru') {
+    //(not for deck codes/links: a deck name may be cyrillic)
+    const isDeck = bot.isDeckCode(command) || bot.isDeckLink(command)
+    if (!isDeck && getLanguageByInput(command) === 'ru' && language !== 'ru') {
         user.language = 'ru'
         console.time('updateUser' + userId)
         await updateUser(user)
