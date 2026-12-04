@@ -307,6 +307,22 @@ async function handleDeck(ctx)
 }
 
 /**
+ * A remote image as an upload rather than a link. Telegram refuses some
+ * formats it is only given a link to ("wrong type of the web page content"
+ * for .webp, which is what dashboard uploads are stored as), but accepts the
+ * same file uploaded, so the bot fetches it and streams it through.
+ *
+ * @param url
+ * @returns {*}
+ */
+function remotePhoto(url)
+{
+    const filename = path.basename(new URL(url).pathname) || undefined
+
+    return Input.fromURLStream(url, filename)
+}
+
+/**
  * Reply with one or more custom-command images. A single file is sent as
  * a photo (or animation for GIFs); several files are sent as one media
  * group, mirroring Discord's multi-attachment answers.
@@ -322,11 +338,11 @@ async function replySynonymFiles(tgCtx, files)
         //we need a different method for GIF images
         if (url.endsWith('.gif')) return tgCtx.replyWithAnimation(url)
 
-        return tgCtx.replyWithPhoto(url)
+        return tgCtx.replyWithPhoto(remotePhoto(url))
     }
 
-    //multiple images -> a single media group (Telegram accepts remote URLs)
-    const mediaGroup = files.map(media => ({type: 'photo', media}))
+    //multiple images -> a single media group, uploaded (see remotePhoto)
+    const mediaGroup = files.map(url => ({type: 'photo', media: remotePhoto(url)}))
 
     return tgCtx.replyWithMediaGroup(mediaGroup)
 }
