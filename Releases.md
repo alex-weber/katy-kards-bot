@@ -4,6 +4,12 @@
 
 - A KARDS deck export pasted into `/search` (or a copied "Requested by …" reply of the bot) no longer names the deck after the person who first asked for it, or after the nation and card list. The name now comes from the export's first line, and the public "requested by" line shows only the deck code instead of the whole paste. The name guessing lives in one function, `guessDeckName`, shared by messages and slash commands.
 - Deck command log lines now include the deck name (`name="…"`, up to 64 characters, or `name filtered` when the word filter blocked it), so the name guessing can be checked against real input. Before, only the deck code was logged.
+- A deck name written in Cyrillic no longer switches your language to Russian. The automatic switch to Russian when a command contains Cyrillic is now skipped for deck codes and kards.com deck links, on Discord and Telegram. Other commands still switch as before.
+- Telegram: custom commands with a WebP image failed with a 400 error from Telegram. The image is now uploaded to Telegram instead of being sent as a link.
+
+### Maintenance
+
+- Bumped `ws` to 8.23.1 (GHSA-37g9-w4hg-h9qr, memory exhaustion through automatic pong replies). The bot is not affected in practice; this clears the Dependabot alert.
 
 ## 5.14.0
 
