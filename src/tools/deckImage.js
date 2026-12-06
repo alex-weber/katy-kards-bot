@@ -74,6 +74,10 @@ const RARITY_COLORS = {
 const COUNT_COLORS = {
     elite: 'rgb(198,132,46)', special: 'rgb(163,163,163)', limited: 'rgb(175,126,84)',
 }
+//the crossed shield that marks reserved cards in the deck sidebar, viewBox 0 0 28 30
+const RESERVED_PATH = 'M27.1937 19.6165C27.1937 20.4324 27.0057 21.2044 26.6706 21.8917C26.047 23.2799 24.7159 24.7005 22.1589 25.671C20.5644 26.2762 19.2693 26.8242 18.2206 27.3119C15.02 28.8002 14.1142 29.7264 14 30C13.8858 29.7264 12.98 28.8002 9.77944 27.3119C8.73069 26.8242 7.43556 26.2762 5.84113 25.671C3.28407 24.7005 1.95303 23.2799 1.32936 21.8917C0.99427 21.2044 0.806292 20.4324 0.806292 19.6165C0.806292 19.1999 0.855311 18.7948 0.947906 18.4065C1.60722 16.7596 2.01951 14.412 2.01951 11.8063C2.01951 8.10751 1.18878 4.92866 0 3.53629L3.65735 0H24.3427L28 3.53629C26.8112 4.92866 25.9805 8.10751 25.9805 11.8063C25.9805 14.412 26.3928 16.7596 27.0521 18.4065C27.1447 18.7948 27.1937 19.1999 27.1937 19.6165ZM19.7173 21.2529C17.2376 22.2182 15.385 23.0805 14 23.8391C12.4935 23.0139 10.4337 22.0661 7.61541 20.9964C6.82632 20.6969 6.39972 20.3947 6.1843 20.2029C5.97636 20.0179 5.91099 19.8889 5.89019 19.8426L5.85809 19.7712L5.82376 19.7008C5.819 19.691 5.81543 19.6815 5.81281 19.6718C6.62042 17.3853 7.01951 14.6123 7.01951 11.8063C7.01951 10.6223 6.94866 9.4596 6.81071 8.34636L19.7173 21.2529ZM10.5354 5L21.2487 15.7133C21.0696 14.4502 20.9805 13.1319 20.9805 11.8063C20.9805 9.60276 21.2259 7.47304 21.6925 5.59848C21.7415 5.40178 21.7944 5.20196 21.8515 5H10.5354Z'
+//the column it takes between the name and the nation icon
+const RESERVED_WIDTH = 24
 //the wildcard icons from the deck sidebar, viewBox 0 0 15 20
 const LIMITED_OUTER = 'M14.7456 1.24428V1.24587V18.7497C14.7456 19.3001 14.3008 19.7456 13.7587 19.7456H1.23689C0.694844 19.7456 0.25 19.3001 0.25 18.7497V1.24587C0.25 0.695464 0.694844 0.25 1.23689 0.25H13.7587C14.306 0.25 14.7491 0.695995 14.7456 1.24428Z'
 const WILDCARD_PATHS = {
@@ -883,19 +887,17 @@ function drawRow(ctx, card, x, y, {thumb, icon, dirt}) {
     ctx.font = '600 16px Oswald, "Droid Sans Fallback", NanumSquare'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = card.faction === 'finland' ? 'rgb(50,50,50)' : 'rgb(235,235,220)'
-    ctx.fillText(ellipsize(ctx, card.title, 202 - 38 - 12), 44, 19)
-    if (icon) drawContained(ctx, icon, 202 + 38 * 0.2, 2 + (34 - 38 * 0.6) / 2, 38 * 0.6, 38 * 0.6)
-
+    const titleWidth = 202 - 38 - 12 - (card.reserved ? RESERVED_WIDTH : 0)
+    ctx.fillText(ellipsize(ctx, card.title, titleWidth), 44, 19)
     if (card.reserved) {
-        //a gold corner marks reserved cards
-        ctx.fillStyle = 'rgb(219,161,34)'
-        ctx.beginPath()
-        ctx.moveTo(38, 2)
-        ctx.lineTo(48, 2)
-        ctx.lineTo(38, 12)
-        ctx.closePath()
-        ctx.fill()
+        //16px wide, in the colour of the name
+        ctx.save()
+        ctx.translate(182, 10.9)
+        ctx.scale(16 / 28, 16 / 28)
+        ctx.fill(new Path2D(RESERVED_PATH), 'evenodd')
+        ctx.restore()
     }
+    if (icon) drawContained(ctx, icon, 202 + 38 * 0.2, 2 + (34 - 38 * 0.6) / 2, 38 * 0.6, 38 * 0.6)
 
     if (thumb) ctx.drawImage(thumb, 240, 2, 38, 34)
 
@@ -952,4 +954,4 @@ function drawCovered(ctx, image, x, y, width, height) {
         x, y, width, height)
 }
 
-module.exports = {renderDeckImages, nationCodes, applyLabels}
+module.exports = {renderDeckImages, nationCodes}

@@ -332,3 +332,27 @@ describe('the cache key', () => {
             (parseInt(process.env.LIMIT) || 10))
     })
 })
+
+// The command prefix in front of a deck code must not end up as the deck name.
+describe('deck name on the image', () => {
+    const {renderDeck} = require('../src/tools/deckRenderer')
+    const {analyseDeck} = require('../src/tools/deck')
+    const link = 'https://www.kards.com/decks/deck-builder?hash=%%42|abc;def;ghi'
+
+    test.each([
+        ['!%%42|abc;def;ghi', ''],
+        ['! %%42|abc;def;ghi', ''],
+        ['!' + link, ''],
+        ['!%%42|abc;def;ghi My Rush Deck', 'My Rush Deck'],
+    ])('%s is named "%s"', async (text, name) => {
+        const tgCtx = makeTgCtx()
+        tgCtx.update.message.text = text
+        analyseDeck.mockResolvedValue('deck info')
+        renderDeck.mockResolvedValue(null)
+
+        await handler.telegramHandler(tgCtx, makeRedis())
+
+        expect(renderDeck).toHaveBeenCalledWith(
+            expect.any(String), 'en', expect.objectContaining({name}))
+    })
+})

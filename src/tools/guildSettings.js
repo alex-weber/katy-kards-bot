@@ -89,5 +89,4 @@ module.exports = {
     getGuildSettings,
     saveGuildSettings,
     resolveGuildLimits,
-    sanitizeLimit,
 }
