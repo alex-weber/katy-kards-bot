@@ -336,7 +336,6 @@ function labelsKey(labels)
 }
 
 module.exports = {
-    fold,
     isBlocked,
     cleanText,
     safeLabel,

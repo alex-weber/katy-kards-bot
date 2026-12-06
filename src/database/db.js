@@ -18,7 +18,7 @@ const {
 } = require('./user')
 const {WEB_AUDIT_AREAS, createWebAudit, getWebAudits} = require('./webAudit')
 const {createSynonym, updateSynonym, deleteSynonym, getAllSynonyms, getSynonym} = require('./synonym')
-const  {createCard, getCardsDB, getCardsByFaction, getCardStats, getCardStatsMessage, FULL_TEXT_LOCALES} = require('./card')
+const  {createCard, getCardsDB, getCardStats, getCardStatsMessage, FULL_TEXT_LOCALES} = require('./card')
 const {
   getRandomCard,
   getOpenTopDeck,
@@ -61,7 +61,6 @@ module.exports = {
   deleteSynonym,
   createCard,
   getCardsDB,
-  getCardsByFaction,
   getRandomCard,
   getUserMessages,
   getProfileStats,

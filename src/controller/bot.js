@@ -241,7 +241,6 @@ module.exports = {
     getFileSize,
     isDeckLink,
     isDeckCode,
-    getDeckCode,
     getLoggableCommand,
     getMidnight,
     getUTC,

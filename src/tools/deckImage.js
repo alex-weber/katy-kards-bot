@@ -954,4 +954,4 @@ function drawCovered(ctx, image, x, y, width, height) {
         x, y, width, height)
 }
 
-module.exports = {renderDeckImages, nationCodes, applyLabels}
+module.exports = {renderDeckImages, nationCodes}
