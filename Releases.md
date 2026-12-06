@@ -1,3 +1,14 @@
+## 5.14.2
+
+### Bug Fixes
+
+- Telegram: the command prefix in front of a deck code or link (`!%%42|…`) is no longer taken as the deck name, which titled the deck image "!".
+- Reserved cards in the deck list image are now marked with the crossed shield after the card title, as on kards.com, instead of a gold corner on the left.
+
+### Maintenance
+
+- Removed five module exports that no other file used.
+
 ## 5.14.1
 
 ### Bug Fixes
