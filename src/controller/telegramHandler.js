@@ -224,7 +224,7 @@ async function handleDeck(ctx)
     //command is lowercased, but we need the original deck code; a name written
     //next to it goes on the image, with the sender's Telegram name
     const from = tgCtx.update.message.from || {}
-    const split = splitDeckInput(tgCtx.update.message.text)
+    const split = splitDeckInput(tgCtx.update.message.text, ctx.prefix)
     const command = split.code
     const labels = deckLabels({
         name: split.name,
@@ -845,7 +845,7 @@ async function buildProfileView(user, includeSettings)
  * ctx.log via setLog() when they know more about the outcome.
  *
  * @param ctx
- * @param handlers [kind, handler] pairs, tried in order
+ * @param handlers //[kind, handler] pairs, tried in order
  * @returns {Promise<boolean>} true when one of them handled the command
  */
 async function dispatch(ctx, handlers)
