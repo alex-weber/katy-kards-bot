@@ -63,7 +63,7 @@ The other servers recognize commands with the default prefix `!` (or `DEFAULT_PR
 This applies only to the deprecated text commands — slash commands are always invoked with `/`.
 
 ## Prerequisites
-- Node.js `^24.21.0` and npm `^12.1.0` (see `engines` in `package.json`; Heroku installs 24.21.0 / 12.1.0)
+- Node.js `^24.24.0` and npm `^12.2.3` (see `engines` in `package.json`)
 - A PostgreSQL database and a Redis server
 
 ## Install Dependencies
