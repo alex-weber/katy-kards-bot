@@ -1,3 +1,14 @@
+## 5.14.3
+
+### Bug Fixes
+
+- Telegram: the bot no longer goes silent after a failed start. If Telegram cannot be reached right after a restart, or polling stops on an error, the bot now retries with a growing delay (5s up to 60s) instead of staying offline until a manual restart. On 2026-12-16 a single failed request after the daily dyno restart left Telegram down for about three hours.
+
+### Maintenance
+
+- Node 24.24.0 is now the minimum version (`engines.node`), and the README prerequisites match it.
+- Raised the `glob` and `minimatch` overrides to 14.0.9 and 11.0.12 to clear GHSA-3924-r96c-gp9w from `npm audit`.
+
 ## 5.14.2
 
 ### Bug Fixes
