@@ -206,13 +206,32 @@ const {
     onTelegramError,
 } = require("./clients/telegram")
 
+const TELEGRAM_RETRY_MIN_MS = 5000
+const TELEGRAM_RETRY_MAX_MS = 60000
+
 async function startTelegramClient() {
     telegramClient.on(telegramMessage('text'), ctx => onTelegramText(ctx, redis))
     telegramClient.on('callback_query', ctx => onTelegramCallback(ctx))
     telegramClient.catch(onTelegramError)
 
-    console.log('Telegram client started')
-    await telegramClient.launch()
+    // launch() makes a single getMe call before polling starts, and Telegraf does
+    // not retry it: one network blip right after a dyno cycle used to leave
+    // Telegram dead until a manual restart. Polling can also end for good on
+    // non-retryable errors (e.g. 409 Conflict). Relaunch with backoff in both cases.
+    let delay = TELEGRAM_RETRY_MIN_MS
+    for (;;) {
+        try {
+            await telegramClient.launch(() => {
+                console.log('Telegram client started')
+                delay = TELEGRAM_RETRY_MIN_MS
+            })
+            return // polling stopped on purpose via telegramClient.stop()
+        } catch (err) {
+            console.error(`Telegram launch/polling failed, retrying in ${delay / 1000}s:`, err?.message ?? err)
+        }
+        await new Promise(resolve => setTimeout(resolve, delay))
+        delay = Math.min(delay * 2, TELEGRAM_RETRY_MAX_MS)
+    }
 }
 
 function onTelegramText(ctx, redis) {
