@@ -70,7 +70,7 @@ async function onInteractionCreate(interaction)
         !interaction.isStringSelectMenu()) return
 
     const message = interaction.message
-    const user = await getUser(interaction.user.id)
+    const user = await getUser(interaction.user.id, interaction.user.username)
 
     //Terms of Service flow. Kept separate from the profile branch (which is
     //gated to active users) so that pending/declined users can accept.

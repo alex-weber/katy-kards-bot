@@ -230,7 +230,7 @@ async function handleSlashModal(interaction, client, redis)
  */
 async function replyHelp(interaction)
 {
-    const user = await getUser(interaction.user.id)
+    const user = await getUser(interaction.user.id, interaction.user.username)
     await interaction.reply({
         content: '```' + translate(user.language, 'help') + '```',
         flags: MessageFlags.Ephemeral,
@@ -250,7 +250,7 @@ async function replyCommands(interaction)
     const text = interaction.options.getString('text') || ''
     const chunks = await buildCommandList(('commands ' + text).trim())
     if (!chunks) {
-        const user = await getUser(interaction.user.id)
+        const user = await getUser(interaction.user.id, interaction.user.username)
         return await interaction.reply({
             content: translate(user.language, 'noCommands'),
             flags: MessageFlags.Ephemeral,
@@ -461,7 +461,7 @@ async function respondError(interaction, error)
 {
     let language = 'en'
     try {
-        language = (await getUser(interaction.user.id)).language
+        language = (await getUser(interaction.user.id, interaction.user.username)).language
     } catch {
         //DB unreachable (possibly the cause of the original error) -> English
     }

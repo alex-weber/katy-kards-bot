@@ -60,9 +60,14 @@ async function loadUser(message, redis)
     let user
     const userId = message.author.id.toString()
     const userKey = cacheKeyPrefix + 'user:' + userId
+    const userName = message.author.username || null
     const cachedUser = await redis.json.get(userKey, '$')
-    if (!cachedUser || !cachedUser.hasOwnProperty('id')) {
-        user = await getUser(userId)
+    //a cached account without a name goes back to the DB once, so the name
+    //gets saved there too (slash commands and buttons never reach
+    //ensureUserName)
+    const missingName = cachedUser && !cachedUser.name && userName
+    if (!cachedUser || !cachedUser.hasOwnProperty('id') || missingName) {
+        user = await getUser(userId, userName)
         await redis.json.set(userKey, '$', user)
         await redis.expire(userKey, userExp)
     } else {

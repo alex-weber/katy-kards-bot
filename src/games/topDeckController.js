@@ -29,7 +29,13 @@ async function handleTD(user, command, message) {
         try {
             const battleImage = await drawBattlefield(td)
             await message.channel.send({content: td.log, files: [battleImage]})
-            message.channel.send(userMention(td.player1))
+            //allow exactly this ping: an attributed channel disables every
+            //mention by default, which leaves the opponent unpinged and the
+            //mention rendered as @unknown-user
+            message.channel.send({
+                content: userMention(td.player1),
+                allowedMentions: {users: [td.player1]},
+            })
             console.log(td.log)
             //delete the battle image
             fs.rm(battleImage, function (err)
