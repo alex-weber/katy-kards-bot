@@ -1,3 +1,9 @@
+## 5.14.5
+
+### Maintenance
+
+- Added `overrides` for `mysql2` (3.27.0), `semver@7` (7.8.6) and `semver@6` (6.3.2) to close the open Dependabot alerts (SQL injection under `NO_BACKSLASH_ESCAPES`, ReDoS in range parsing). All three are transitive and do not affect the bot: `mysql2` comes with prisma but the bot runs on PostgreSQL, and `semver` is only used by dev tools. `npm audit` now reports 0 vulnerabilities.
+
 ## 5.14.4
 
 ### Bug Fixes
