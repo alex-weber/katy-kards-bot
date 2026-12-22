@@ -1,17 +1,24 @@
 const mockFindMany = jest.fn(async () => [])
+const mockFindUnique = jest.fn()
+const mockCreate = jest.fn()
+const mockUpdate = jest.fn()
+const mockAuditCreate = jest.fn(async () => ({}))
 
 jest.mock('../src/database/prisma', () => ({
     prisma: {
         user: {
             findMany: mockFindMany,
-            findUnique: jest.fn(),
-            create: jest.fn(),
-            update: jest.fn(),
+            findUnique: mockFindUnique,
+            create: mockCreate,
+            update: mockUpdate,
+        },
+        userAuditLog: {
+            create: mockAuditCreate,
         },
     },
 }))
 
-const {getUsers} = require('../src/database/user')
+const {getUser, getUsers} = require('../src/database/user')
 
 describe('getUsers', () => {
     beforeEach(() => {
@@ -56,5 +63,54 @@ describe('getUsers', () => {
         const result = await getUsers()
 
         expect(result.users.map(user => user.id)).toEqual([5, 3, 4, 2, 1, 6])
+    })
+})
+
+describe('getUser', () => {
+    beforeEach(() => {
+        mockFindUnique.mockReset()
+        mockCreate.mockReset()
+        mockUpdate.mockReset()
+        mockAuditCreate.mockClear()
+    })
+
+    test('a new account is created with the given name', async () => {
+        mockFindUnique.mockResolvedValueOnce(null)
+        mockCreate.mockImplementationOnce(async ({data}) => ({id: 7, ...data}))
+
+        const user = await getUser('123', 'alice')
+
+        expect(mockCreate.mock.calls[0][0].data.name).toBe('alice')
+        expect(user.name).toBe('alice')
+        expect(mockAuditCreate).toHaveBeenCalledTimes(1)
+    })
+
+    test('an existing nameless account gets the name filled in', async () => {
+        mockFindUnique.mockResolvedValueOnce({id: 7, discordId: '123', name: null})
+        mockUpdate.mockImplementationOnce(async ({data}) => ({id: 7, discordId: '123', ...data}))
+
+        const user = await getUser('123', 'alice')
+
+        expect(mockUpdate).toHaveBeenCalledWith({where: {id: 7}, data: {name: 'alice'}})
+        expect(user.name).toBe('alice')
+    })
+
+    test('an existing name is never overwritten', async () => {
+        mockFindUnique.mockResolvedValueOnce({id: 7, discordId: '123', name: 'old'})
+
+        const user = await getUser('123', 'alice')
+
+        expect(mockUpdate).not.toHaveBeenCalled()
+        expect(user.name).toBe('old')
+    })
+
+    test('without a name a new account still gets created', async () => {
+        mockFindUnique.mockResolvedValueOnce(null)
+        mockCreate.mockImplementationOnce(async ({data}) => ({id: 8, ...data}))
+
+        const user = await getUser('456')
+
+        expect(user.name).toBeNull()
+        expect(mockUpdate).not.toHaveBeenCalled()
     })
 })

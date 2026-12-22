@@ -203,7 +203,7 @@ async function handleLogin(req, res, next) {
         })
 
         user = user.data
-        let dbUser = await getUser(user.id)
+        let dbUser = await getUser(user.id, user.username)
         user.role = dbUser.role
         if (isManager(dbUser)) user.isManager = true
         await createWebAudit({actor: user, area: 'auth', action: 'login'})

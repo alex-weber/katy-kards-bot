@@ -35,18 +35,29 @@ async function createUser(data)
 /**
  *
  * @param discordId
+ * @param name optional username, saved on a new account and on an existing
+ *   one that has none yet. Every entry point that knows the name should pass
+ *   it: an account created without one shows as "Unknown" in the users-page
+ *   change log and the Top Deck ranking.
  * @returns {Promise<*>}
  */
-async function getUser(discordId)
+async function getUser(discordId, name = null)
 {
     let User = await prisma.user.findUnique({
         where: {
             discordId: discordId,
         },
     })
+    if (User && !User.name && name) {
+        User = await prisma.user.update({
+            where: { id: User.id },
+            data: { name },
+        })
+    }
     if (!User) {
         User = await createUser({
             discordId: discordId,
+            name: name || null,
             language: 'en',
             //new users must accept the Terms of Service before using the bot;
             //the Discord terms flow flips this to 'active'. Telegram users are

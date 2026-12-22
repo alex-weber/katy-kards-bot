@@ -146,7 +146,7 @@ describe('/help', () => {
 
         await handleSlashCommand(interaction, client, redis)
 
-        expect(getUser).toHaveBeenCalledWith('u1')
+        expect(getUser).toHaveBeenCalledWith('u1', 'alice')
         expect(interaction.reply).toHaveBeenCalledWith(expect.objectContaining({
             flags: MessageFlags.Ephemeral,
         }))
