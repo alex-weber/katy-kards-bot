@@ -1,3 +1,10 @@
+## 5.14.4
+
+### Bug Fixes
+
+- Top Deck: the ping for the opponent after a finished game showed as `@unknown-user` ("You don't have access to this link") and pinged no one. The "requested by" guard disables every mention on bot posts; this one message now allows a mention of exactly that player.
+- New users no longer show as "Unknown" in the users-page change log and the Top Deck ranking. Their Discord username was only saved on the old `!` text commands, so anyone who first used a slash command, a button, the Terms of Service flow or the web login got an account without a name. The name is now saved on every path, and accounts still without one get it on their next interaction.
+
 ## 5.14.3
 
 ### Bug Fixes
