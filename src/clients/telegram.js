@@ -1,9 +1,24 @@
 
+const https = require('https')
 const {Telegraf, Input, Markup } = require('telegraf')
 const {message} = require('telegraf/filters')
 
+//Node gives each address of a host only 250ms to connect before it tries the
+//next one. Heroku has no IPv6, so a single slow IPv4 connect to Telegram failed
+//the whole call with an empty ETIMEDOUT. Same agent as Telegraf's own default
+//otherwise.
+const CONNECT_ATTEMPT_TIMEOUT_MS = 5000
+const telegramAgent = new https.Agent({
+    keepAlive: true,
+    keepAliveMsecs: 10000,
+    autoSelectFamilyAttemptTimeout: CONNECT_ATTEMPT_TIMEOUT_MS,
+})
+
 let telegramClient = false
-if (process.env.TELEGRAM_TOKEN !== undefined) telegramClient = new Telegraf(process.env.TELEGRAM_TOKEN)
+if (process.env.TELEGRAM_TOKEN !== undefined) {
+    telegramClient = new Telegraf(process.env.TELEGRAM_TOKEN,
+        {telegram: {agent: telegramAgent}})
+}
 const telegramMessage = message
 
 function onTelegramError(err) {

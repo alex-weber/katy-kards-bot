@@ -210,6 +210,38 @@ async function handleHelp(ctx)
 }
 
 /**
+ * Send a finished deck: overview image, deck info, card list image. The success
+ * reaction only follows once all of it arrived; a failed send is answered with
+ * an error instead of leaving the user without a reply.
+ *
+ * @param ctx
+ * @param photos the two images, as Telegram accepts them
+ * @param info the deck info text
+ * @returns {Promise<boolean>} true when everything was delivered
+ */
+async function sendDeck(ctx, photos, info)
+{
+    const {tgCtx, language, user} = ctx
+    try {
+        await tgCtx.replyWithPhoto(photos[0])
+        await tgCtx.reply(info.replaceAll('```', ''))
+        await tgCtx.replyWithPhoto(photos[1])
+    } catch (err) {
+        console.error('Failed to send deck:', err)
+        try {
+            await tgCtx.reply(translate(language, 'error'))
+        } catch (replyErr) {
+            console.error('Failed to send deck error reply:', replyErr.message)
+        }
+
+        return false
+    }
+    react(tgCtx, reactions.success, user)
+
+    return true
+}
+
+/**
  * Render a deck link / deck code as card images.
  *
  * @param ctx
@@ -217,7 +249,7 @@ async function handleHelp(ctx)
  */
 async function handleDeck(ctx)
 {
-    const {tgCtx, redis, language, user} = ctx
+    const {tgCtx, redis, language} = ctx
     if (!bot.isDeckLink(ctx.command) && !bot.isDeckCode(ctx.command))
         return false
 
@@ -243,11 +275,9 @@ async function handleDeck(ctx)
     if (await redis.exists(deckKey)) {
         const response = await redis.json.get(deckKey, '$')
         addTiming(ctx, 'cache', Date.now() - deckCacheStarted)
-        react(tgCtx, reactions.success, user)
-        await tgCtx.replyWithPhoto(response.files[0])
-        await tgCtx.reply(response.content.replaceAll('```', ''))
-        await tgCtx.replyWithPhoto(response.files[1])
-        setLog(ctx, {q: command, cache: 'HIT'})
+        const sent = await sendDeck(ctx, response.files, response.content)
+        setLog(ctx, {q: command, cache: 'HIT',
+            ...(sent ? {} : {result: 'send failed'})})
 
         return true
     }
@@ -280,18 +310,16 @@ async function handleDeck(ctx)
         filename = await renderDeck(command, language, labels)
         const shotMs = Date.now() - shotStarted
 
+        let result = 'render failed'
         if (filename) {
-            const files = getDeckFiles(filename)
-            react(tgCtx, reactions.success, user)
-            await tgCtx.replyWithPhoto({source: files[0]})
-            await tgCtx.reply(deckInfo.replaceAll('```', ''))
-            await tgCtx.replyWithPhoto({source: files[1]})
+            const photos = getDeckFiles(filename).map(source => ({source}))
+            result = await sendDeck(ctx, photos, deckInfo)
+                ? 'sent' : 'send failed'
         } else {
             await tgCtx.reply(translate(language, 'error'))
         }
         addTiming(ctx, 'shot', shotMs)
-        setLog(ctx, {q: command, cache: 'MISS',
-            result: filename ? 'sent' : 'render failed'})
+        setLog(ctx, {q: command, cache: 'MISS', result})
     } finally {
         //delete the "screenshot running" message from the chat
         try {
