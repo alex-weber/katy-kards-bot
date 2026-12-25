@@ -1,3 +1,10 @@
+## 5.14.6
+
+### Bug Fixes
+
+- Telegram: a slow connection to Telegram should no longer lose a message, photo or reaction. Node allows only 250 ms to connect before it falls back to IPv6, which Heroku does not offer, so one slow connect failed the whole request. The bot now waits up to 5 seconds. On 2026-12-25 a deck request got a 👍 but no images because of a connection timeout.
+- Telegram: a deck command gets its 👍 only after both images and the deck info have been delivered. If sending fails, the user now gets an error message instead of silence, and the log line says `send failed`.
+
 ## 5.14.5
 
 ### Maintenance
